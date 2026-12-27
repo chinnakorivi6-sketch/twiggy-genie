@@ -4,21 +4,14 @@ import {
   ADMIN_SESSION_DURATION,
   createAdminToken,
 } from "@/lib/adminAuth";
+import {
+  clearAdminLoginAttempts,
+  getAdminLoginLimit,
+  recordFailedAdminLogin,
+} from "@/lib/adminLoginRateLimit";
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-
-    const email =
-      typeof body.email === "string"
-        ? body.email.trim().toLowerCase()
-        : "";
-
-    const password =
-      typeof body.password === "string"
-        ? body.password
-        : "";
-
     const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
     const adminPassword = process.env.ADMIN_PASSWORD;
 
@@ -32,7 +25,56 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    let body: unknown;
+
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json(
+        { success: false, error: "Invalid request body" },
+        { status: 400 }
+      );
+    }
+
+    if (!body || typeof body !== "object") {
+      return NextResponse.json(
+        { success: false, error: "Invalid request body" },
+        { status: 400 }
+      );
+    }
+
+    const input = body as Record<string, unknown>;
+
+    const email =
+      typeof input.email === "string" && input.email.length <= 254
+        ? input.email.trim().toLowerCase()
+        : "";
+
+    const password =
+      typeof input.password === "string" && input.password.length <= 1024
+        ? input.password
+        : "";
+
+    const limit = await getAdminLoginLimit(request, adminEmail);
+
+    if (limit.blocked) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Too many failed login attempts. Try again later.",
+        },
+        {
+          status: 429,
+          headers: {
+            "Retry-After": String(limit.retryAfterSeconds),
+          },
+        }
+      );
+    }
+
     if (email !== adminEmail || password !== adminPassword) {
+      await recordFailedAdminLogin(limit.bucketKey);
+
       return NextResponse.json(
         {
           success: false,
@@ -41,6 +83,9 @@ export async function POST(request: NextRequest) {
         { status: 401 }
       );
     }
+
+    // Reset previous failures after successful authentication.
+    await clearAdminLoginAttempts(limit.bucketKey);
 
     const token = createAdminToken();
 
@@ -64,9 +109,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         success: false,
-        error: "Something went wrong",
+        error: "Unable to process admin login",
       },
-      { status: 500 }
+      { status: 503 }
     );
   }
 }
