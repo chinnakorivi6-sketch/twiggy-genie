@@ -39,3 +39,20 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Twiggy Genie local backups and temporary files
+*.backup
+*.backup-*
+*.before-*
+*.bak
+*.tmp
+*.log
+*.tsbuildinfo
+
+# Local audit and working files
+/backups/
+/project-backups/
+/image-audit/
+/payment-hardening-backup-*/
+/payment-hardening-fix-*/
+/security-audit-backup-*/
