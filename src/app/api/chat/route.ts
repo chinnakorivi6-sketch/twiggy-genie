@@ -227,12 +227,13 @@ function getDishMatchScore(
     normalize(food.name).split(/\s+/)
   );
 
-  // Every requested dish keyword must occur in its actual name.
-  const allMatch = keywords.every(keyword =>
+  // Match dish names using all meaningful query words.
+  // Numbered variants such as "Masala Dosa 2" remain searchable.
+  const matchedWords = keywords.filter(keyword =>
     nameWords.has(keyword)
   );
 
-  return allMatch ? 1 : 0;
+  return matchedWords.length === keywords.length ? 1 : 0;
 }
 function filterMenu(
   menu: MenuItem[],
