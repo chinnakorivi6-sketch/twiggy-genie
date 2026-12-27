@@ -1673,7 +1673,7 @@ export default function Home() {
 
                 {selectedOrder.status === "Rejected" ? (
                   <div className="rounded-2xl border border-red-200 bg-red-50 p-7 text-center">
-                    <div className="mb-4 text-6xl">âŒ</div>
+                    <div className="mb-4 text-6xl">❌</div>
 
                     <h3 className="text-2xl font-extrabold text-red-700">
                       Order Rejected
