@@ -56,3 +56,6 @@ next-env.d.ts
 /payment-hardening-backup-*/
 /payment-hardening-fix-*/
 /security-audit-backup-*/
+.vercel
+.env*
+!.env.example
